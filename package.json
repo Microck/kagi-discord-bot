@@ -1,0 +1,32 @@
+{
+  "name": "kagi-discord-bot",
+  "version": "0.1.0",
+  "description": "Minimal Discord bot for Kagi search and images",
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env bot.js",
+    "test": "node test.js"
+  },
+  "engines": {
+    "node": ">=20.6"
+  },
+  "keywords": [
+    "kagi",
+    "discord",
+    "bot",
+    "search",
+    "images"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Microck/kagi-discord-bot.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Microck/kagi-discord-bot/issues"
+  },
+  "homepage": "https://github.com/Microck/kagi-discord-bot#readme",
+  "license": "MIT",
+  "dependencies": {
+    "discord.js": "^14.28.1"
+  }
+}
