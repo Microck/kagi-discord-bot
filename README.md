@@ -1,27 +1,28 @@
 # kagi-discord-bot
 
-Two commands, one process, no framework:
+Two commands, one process, no command framework:
 
 | Command | What it does |
 | --- | --- |
 | `.search <query>` | Posts Kagi's Quick Answer (the overview text, no links). |
 | `.img <query>` | Posts a random image with ◀️ ▶️ buttons to page through 40 more. |
 
-Both commands accept quotes: `.search "best rust crate for http"` and
-`.img "red panda"` work the same as without them.
+Both commands accept quotes. `.search "best rust crate for http"` and
+`.img "red panda"` behave the same as unquoted ones.
 
-It shells out to [kagi-cli](https://github.com/Microck/kagi-cli), so it uses
-whatever Kagi plan the CLI is signed into. There is no Kagi SDK, no API client
-wrapper and no database: the whole thing is about 200 lines.
+It shells out to [kagi-cli](https://github.com/Microck/kagi-cli) and uses
+whatever Kagi plan that CLI is signed into. Two files, no Kagi SDK, no
+database, no build step.
 
 ## Paging images
 
 `.img` holds the top 40 Kagi image results, shuffled, and shows one at a time
-with a `3/40` counter. The ◀️ ▶️ buttons swap the image in place, wrapping
-around at both ends. Only the person who ran the command can page; anyone else
-gets a private nudge. Buttons stop working after 10 minutes.
+with a `3/40` counter. The ◀️ ▶️ buttons swap the image in place and wrap
+around at both ends. Only the person who ran the command can page. Anyone else
+who clicks gets a private nudge and the image stays put. Buttons stop working
+after 10 minutes.
 
-Images are cached per message (up to 6) so going back is instant. Dead hosts
+Images are cached per message, up to 6, so going back is instant. Dead hosts
 are skipped rather than shown as a broken image.
 
 ## Setup
@@ -40,7 +41,7 @@ cp .env.example .env    # fill in DISCORD_TOKEN and KAGI_SESSION_TOKEN
 npm start
 ```
 
-Node 20.6 or newer (the start script uses `--env-file-if-exists`). If `kagi`
+Node 20.6 or newer. The start script passes `--env-file-if-exists`. If `kagi`
 is not on the service PATH, set `KAGI_BIN=/home/you/.local/bin/kagi`.
 
 ## Environment
@@ -52,13 +53,12 @@ DISCORD_TOKEN=...
 KAGI_SESSION_TOKEN=...
 ```
 
-The session token is what makes this work. `quick` and `--images` need a Kagi
-subscriber session; there is no plain API-key fallback. Get one with
-`kagi auth`, then copy the `session_token` from
-`~/.config/kagi-cli/config.toml`. The `KAGI_API_KEY` alone is not enough.
+Both commands need a Kagi subscriber session. `quick` and `--images` have no
+plain API-key fallback, so `KAGI_API_KEY` alone will not work. Run `kagi auth`
+to sign in, then copy the `session_token` out of
+`~/.config/kagi-cli/config.toml`.
 
-Neither value is ever baked into the image. Pass them at runtime with
-`--env-file` so a published image stays clean.
+Pass these at runtime with `--env-file` and the image stays free of secrets.
 
 ## Docker
 
@@ -70,10 +70,10 @@ docker run -d --name kagi-discord-bot \
   kagi-discord-bot
 ```
 
-The bot only makes outbound connections to Discord and Kagi, so it needs no
-ports and no inbound firewall rules.
+The bot only dials out to Discord and Kagi, so it opens no ports and needs no
+inbound firewall rules.
 
-`deploy.sh` wraps the build/run/logs cycle for a box without the compose
+`deploy.sh` wraps the build, run and logs cycle for a box without the compose
 plugin:
 
 ```bash
@@ -86,18 +86,18 @@ plugin:
 
 The native kagi binary is built against glibc 2.39. `node:22-bookworm-slim`
 ships 2.36, so `kagi` dies at load time with `GLIBC_2.39 not found`. The
-Dockerfile uses `node:22-trixie-slim` for that reason. Copying the binary from
-a newer host instead of installing it in the image will hit the same wall.
+Dockerfile uses `node:22-trixie-slim`. Copying the binary from a newer host
+instead of installing it in the image hits the same wall.
 
 ## Notes
 
-- Discord caps messages at 2000 characters; long overviews are split on
-  paragraph breaks.
-- Images are downloaded and re-uploaded (max 8 MiB), so hotlink-protected
-  hosts and Discord's link previews don't matter.
-- Replies never ping, even if the answer contains `@everyone`.
-- Edits pass `attachments: []` so paging replaces the image rather than
-  stacking a new one on the old.
+- Discord caps messages at 2000 characters. Long overviews split on paragraph
+  breaks.
+- The bot downloads each image and re-uploads it, max 8 MiB, so hotlink
+  protection and Discord's link previews do not matter.
+- Replies never ping, even when the answer contains `@everyone`.
+- Edits pass `attachments: []`, which replaces the old image instead of
+  stacking a new one on top.
 
 ## Tests
 
@@ -105,6 +105,6 @@ a newer host instead of installing it in the image will hit the same wall.
 npm test
 ```
 
-`test.js` drives `handleMessage` with a fake Discord message, so the command
-parsing, kagi calls, reply shapes and paging logic run without a gateway. It
-does hit the real kagi CLI, so it needs a signed-in session.
+`test.js` drives `handleMessage` with a fake Discord message. Command parsing,
+the kagi calls, reply shapes and paging logic all run without a gateway. It
+does call the real kagi CLI, so it needs a signed-in session.
